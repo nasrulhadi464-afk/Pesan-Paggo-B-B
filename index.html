@@ -42,9 +42,9 @@ button{cursor:pointer}
 
 /* header */
 .hd{padding-block:22px 14px}
-.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand{display:inline-flex;flex-direction:column;align-items:stretch;gap:6px;text-align:center}
 .brand b{font:800 46px/1 var(--f-display);font-stretch:70%;letter-spacing:.05em;text-transform:uppercase}
-.brand i{font:600 12px var(--f-mono);font-style:normal;background:var(--ink);color:var(--bg);padding:3px 8px;border-radius:3px;letter-spacing:.08em}
+.brand i{font:600 12px var(--f-mono);font-style:normal;background:var(--ink);color:var(--bg);padding:4px 8px;border-radius:3px;letter-spacing:.08em;white-space:nowrap}
 .hd p{margin:10px 0 0;color:var(--muted);max-width:46ch;text-wrap:balance}
 .wa-pill{display:inline-flex;align-items:center;gap:8px;font:600 12px var(--f-mono);letter-spacing:.03em;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 12px;color:var(--ink)}
 .wa-pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
@@ -136,10 +136,34 @@ button.wa-pill{cursor:pointer}
 .acts .btn{flex:1 1 auto}
 .qr{background:#fff;padding:10px;border-radius:12px;width:min(260px,100%);margin:0 auto;border:1px solid var(--line)}
 .qr svg{width:100%;height:auto;display:block}
+
+/* animasi & gaya pesanan */
+.it,.it:last-child{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;transition:transform .25s,border-color .25s,box-shadow .25s}
+.it.on{border-color:var(--accent);box-shadow:0 4px 14px rgba(11,107,91,.14)}
+@media (hover:hover){.it:hover{transform:translateY(-2px)}}
+.th{cursor:pointer}
+.add{border-radius:99px;background:var(--accent);color:var(--accent-ink);min-height:40px;transition:transform .15s}
+.add:active{background:var(--accent);transform:scale(.93)}
+.step,.chip,.cbar button,.send{border-radius:99px}
+.chip{transition:background .25s,color .25s}
+.sheet>*{flex-shrink:0}
+.sheet{border-radius:24px 24px 0 0;animation:up .35s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:700px){.sheet{border-radius:24px}}
+.ov{animation:fade .25s}
+#cbar{animation:up .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.pop{animation:pop .4s ease}
+@keyframes pop{40%{transform:scale(1.035)}}
+.wig{animation:wig .5s ease}
+@keyframes wig{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.fly{position:fixed;z-index:70;width:16px;height:16px;border-radius:50%;background:var(--accent);pointer-events:none;transition:transform .55s cubic-bezier(.5,-.3,.7,1),opacity .55s}
+.greet{font-weight:600;color:var(--ink)!important}
 </style>
 
 <header class="hd"><div class="in">
   <div class="brand"><b>Paggo</b><i>BREW &amp; BITES</i></div>
+  <p class="greet" id="greet"></p>
   <p>Kopi, piza dan pasta. Pilih menu, tekan hantar, pesanan anda terus masuk ke WhatsApp kami.</p>
   <div class="pills"><span class="wa-pill mono">WhatsApp 016-315 6470</span><button class="wa-pill" data-a="qr" type="button">Kod QR</button></div>
 </div></header>
@@ -293,7 +317,7 @@ function art(id){
 /* menu */
 function itemHTML(i){
   var l=st.cart[i.id],q=l?l.q:0;
-  return '<div class="it">'+art(i.id)+'<div class="tx"><b>'+esc(i.n)+'</b>'+(HINT[i.id]?'<small>'+esc(HINT[i.id])+'</small>':'')+'<span class="pr">'+rm(i.p)+'</span></div>'+
+  return '<div class="it'+(q?' on':'')+'" data-item="'+i.id+'">'+art(i.id)+'<div class="tx"><b>'+esc(i.n)+'</b>'+(HINT[i.id]?'<small>'+esc(HINT[i.id])+'</small>':'')+'<span class="pr">'+rm(i.p)+'</span></div>'+
     (q?'<div class="step"><button data-a="dec" data-id="'+i.id+'" aria-label="Kurang '+esc(i.n)+'">−</button><span>'+q+'</span><button data-a="inc" data-id="'+i.id+'" aria-label="Tambah '+esc(i.n)+'">+</button></div>'
       :'<button class="add" data-a="inc" data-id="'+i.id+'">Tambah</button>')+'</div>';
 }
@@ -316,6 +340,15 @@ function paintBar(){
   b.innerHTML='<button data-a="open"><span>Lihat pesanan · '+n+' item</span><span>'+rm(total())+'</span></button>';
 }
 function paintAll(){paintMenu();paintBar();if($('#sheet'))paintSheet()}
+
+function bump(el,c){if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
+function fly(r){
+  var to=$('#cbar button');if(!to||$('#sheet')||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))return;
+  var d=document.createElement('div'),e=to.getBoundingClientRect();d.className='fly';d.style.left=(r.left+r.width/2)+'px';d.style.top=r.top+'px';document.body.appendChild(d);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){d.style.transform='translate('+(e.left+e.width/2-r.left-r.width/2)+'px,'+(e.top-r.top)+'px)';d.style.opacity='.2'})});
+  setTimeout(function(){d.remove();bump($('#cbar button'),'pop')},600);
+}
+function greet(){var h=new Date().getHours();return h<12?'Selamat pagi! Kopi dulu?':h<15?'Selamat tengah hari! Lapar tak?':h<19?'Selamat petang! Masa minum petang.':'Selamat malam! Jom makan piza.'}
 
 function setQty(id,d){
   var l=st.cart[id]||(st.cart[id]={q:0,note:''});
@@ -417,7 +450,7 @@ function refreshSend(){
 }
 
 /* QR */
-var APP='https://claude.ai/artifact/QChmDABLjMJvt5n6siderf',QKEY='paggo-qr-url';
+var APP='https://nasrulhadi464-afk.github.io/Pesan-Paggo-B-B/',QKEY='paggo-qr-url';
 function appUrl(){try{return localStorage.getItem(QKEY)||APP}catch(e){return APP}}
 function qrSvg(u){try{var q=qrcode(0,'M');q.addData(u);q.make();return q.createSvgTag(5,2)}catch(e){return ''}}
 function openQR(tab){
@@ -436,6 +469,7 @@ function openQR(tab){
 
 /* events */
 document.addEventListener('click',function(e){
+  var pic=e.target.closest('.th');if(pic)bump(pic,'wig');
   var t=e.target.closest('[data-a]'),a=e.target.closest('#send,#alt');
   if(a){
     var p=problem();
@@ -444,7 +478,7 @@ document.addEventListener('click',function(e){
   }
   if(!t)return;
   var act=t.dataset.a;
-  if(act==='inc')setQty(t.dataset.id,1);
+  if(act==='inc'){var from=t.getBoundingClientRect();setQty(t.dataset.id,1);bump($('[data-item="'+t.dataset.id+'"]'),'pop');fly(from)}
   else if(act==='dec')setQty(t.dataset.id,-1);
   else if(act==='open')openSheet();
   else if(act==='close')closeSheet();
@@ -489,7 +523,7 @@ window.addEventListener('scroll',function(){
   });
 },{passive:true});
 
-load();paintChips();paintMenu();paintBar();
+load();paintChips();paintMenu();paintBar();$('#greet').textContent=greet();
 })();
 </script>
 
